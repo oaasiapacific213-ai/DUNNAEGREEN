@@ -1,0 +1,18 @@
+# .NET build output
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Runtime settings
+config.json
+config.json.tmp
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

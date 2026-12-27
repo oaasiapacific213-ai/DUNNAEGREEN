@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>DunnaePlayer</RootNamespace>
+    <AssemblyName>DunnaeMediaPlayer</AssemblyName>
+    <Product>둔내 미디어 플레이어</Product>
+    <Version>1.0.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Single self-contained Windows x64 executable. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>ko;en</SatelliteResourceLanguages>
+
+    <!-- Native LibVLC files are embedded as a zip instead of being copied beside the exe. -->
+    <VlcWindowsX64Enabled>false</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+    <LibVlcPackageVersion>3.0.24</LibVlcPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="$(LibVlcPackageVersion)" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Compile Remove="Tests\**;publish\**" />
+    <Page Remove="Tests\**;publish\**" />
+    <None Remove="Tests\**;publish\**" />
+    <EmbeddedResource Remove="Tests\**;publish\**" />
+    <AssemblyMetadata Include="LibVlcPackageVersion" Value="$(LibVlcPackageVersion)" />
+  </ItemGroup>
+
+  <!-- Pack libvlc.dll, libvlccore.dll and plugins into one embedded resource. -->
+  <Target Name="LocateLibVlc" DependsOnTargets="ResolvePackageAssets">
+    <PropertyGroup>
+      <_LibVlcSource>$(PkgVideoLAN_LibVLC_Windows)/build/x64</_LibVlcSource>
+      <_LibVlcStage>$(BaseIntermediateOutputPath)libvlc-stage</_LibVlcStage>
+      <_LibVlcZip>$(BaseIntermediateOutputPath)libvlc-$(LibVlcPackageVersion).zip</_LibVlcZip>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_LibVlcSource)/libvlc.dll')" Text="LibVLC x64 binaries were not found in $(_LibVlcSource)." />
+  </Target>
+
+  <Target Name="EmbedLibVlc" BeforeTargets="AssignTargetPaths" DependsOnTargets="LocateLibVlc;_BuildLibVlcZip">
+    <ItemGroup>
+      <EmbeddedResource Include="$(_LibVlcZip)" LogicalName="libvlc.zip" Type="Non-Resx" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_BuildLibVlcZip" DependsOnTargets="LocateLibVlc" Inputs="$(_LibVlcSource)/libvlc.dll" Outputs="$(_LibVlcZip)">
+    <ItemGroup>
+      <_LibVlcFiles Include="$(_LibVlcSource)/libvlc.dll;$(_LibVlcSource)/libvlccore.dll" />
+      <_LibVlcPlugins Include="$(_LibVlcSource)/plugins/**/*" />
+      <_LibVlcHrtfs Include="$(_LibVlcSource)/hrtfs/**/*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_LibVlcStage)" />
+    <Copy SourceFiles="@(_LibVlcFiles)" DestinationFolder="$(_LibVlcStage)" />
+    <Copy SourceFiles="@(_LibVlcPlugins)" DestinationFiles="@(_LibVlcPlugins->'$(_LibVlcStage)/plugins/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_LibVlcHrtfs)" DestinationFiles="@(_LibVlcHrtfs->'$(_LibVlcStage)/hrtfs/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(_LibVlcStage)" DestinationFile="$(_LibVlcZip).tmp" Overwrite="true" />
+    <Move SourceFiles="$(_LibVlcZip).tmp" DestinationFiles="$(_LibVlcZip)" />
+    <RemoveDir Directories="$(_LibVlcStage)" />
+  </Target>
+
+</Project>
