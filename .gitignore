@@ -1,22 +1,18 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.eggs/
-dist/
-build/
-.venv/
-venv/
-env/
+# .NET build output
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+.vs/
+TestResults/
 
-# App runtime
+# Runtime settings
 config.json
-*.log
+config.json.tmp
 
-# OS / editor
+# OS
 Thumbs.db
 Desktop.ini
 .DS_Store
-.idea/
-.vscode/
